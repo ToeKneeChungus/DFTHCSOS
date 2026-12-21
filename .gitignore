@@ -46,3 +46,5 @@ __pycache__/
 .idea/
 .vscode/
 *.swp
+
+.docs/
