@@ -1,0 +1,18 @@
+[project]
+name = "dfthcopt"
+version = "0.1.0"
+description = "Optimizer infrastructure for the DFTHC-SOS competition"
+requires-python = ">=3.13"
+dependencies = ["numpy", "scipy"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["dfthcopt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not slow'"  # run the official-verifier test with: pytest -m slow
+markers = ["slow: runs the official kickmix verifier (Docker or Linux)"]

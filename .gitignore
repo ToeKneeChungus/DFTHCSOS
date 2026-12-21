@@ -1,0 +1,48 @@
+# --- Competition / upstream data (re-downloadable; large; under their own licences) ---
+google-verifiable-quantum-circuit-compilation.zip
+verifiable-circuit-compilation-starter-kit.zip
+verifiable_circuit_compilation.pdf
+FeMoCo76o113e.fcidump
+FeMoCo76o113e.fixed_shifts.npz
+verifiers/
+kickmix/
+sample_submission/
+starter_kit/
+
+# --- Derived caches (rebuilt by `python -m dfthcopt cache`) ---
+cache/
+
+# --- Run artefacts ---
+# runs/log.jsonl (the experiment record) is tracked; bulky per-run outputs are not.
+runs/*
+!runs/log.jsonl
+# Kaggle jobs: staged candidate copies and downloaded kernel output
+runs/kaggle/
+
+# --- Candidate submissions / circuits anywhere else ---
+*.kmb
+*.kmx
+submission.zip
+
+# --- Credentials: never commit ---
+kaggle.json
+.kaggle/
+.env
+.env.*
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- OS / editors ---
+.DS_Store
+.idea/
+.vscode/
+*.swp

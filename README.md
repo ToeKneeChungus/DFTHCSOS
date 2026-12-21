@@ -1,0 +1,2 @@
+# DFTHC-SOS optimizer workspace
+
