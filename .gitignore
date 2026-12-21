@@ -48,3 +48,6 @@ __pycache__/
 *.swp
 
 .docs/
+
+# Private notes: kept locally, never pushed
+docs/theory.md
