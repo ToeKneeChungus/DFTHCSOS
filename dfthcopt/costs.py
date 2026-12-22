@@ -127,6 +127,56 @@ def angles_costs_dense(num_vectors: int, brot: int, batch_size: int) -> dict:
     }
 
 
+SYNTH_CONSTANT = 1.039  # [M] calibrated: public loaders, 3220 per pass at A=1219, b=7, J=5
+
+
+def angles_costs_synth(num_vectors: int, brot: int, batch_size: int,
+                       constant: float = SYNTH_CONSTANT) -> dict:
+    """[M] Synthesized loaders: T_k ~ constant * sqrt(J*b*A) per loader per pass (theory.md 6.4, 12.3).
+
+    The loader temps are assumed to fill the 128-qubit cap (an upper bound on what
+    a synthesizer may use); they matter only if they exceed the heuristic temps.
+    """
+    n_sel = selection_bits(num_vectors)
+    k = num_batches(batch_size)
+    per = constant * (batch_size * brot * num_vectors) ** 0.5
+    persistent = batch_size * brot
+    qubits = verify.QUBIT_CAP
+    return {
+        "toffoli_per_pass": k * per,
+        "toffoli": 2 * k * per,
+        "qubits": qubits,
+        "selection_qubits": n_sel,
+        "persistent_qubits": persistent,
+        "temporary_qubits": max(0, qubits - n_sel - persistent),
+        "per_circuit_toffoli": [per] * k,
+    }
+
+
+def synth_score(shape: tuple[int, int, int], brot: int, lambda_eff: float,
+                batch_size: int | None = None, constant: float = SYNTH_CONSTANT) -> dict:
+    """[M] Model score lambda_eff * T * Q with synthesized loaders.
+
+    With ``batch_size=None`` it reports both J=5 (the public choice) and the best J under the cap.
+    """
+    R, B, C = shape
+    A = NUM_ORBITALS + R * B
+    n_sel = selection_bits(A)
+    J_max = max(1, (verify.QUBIT_CAP - n_sel) // brot)
+    out = {}
+    for label, Js in (("J5", [batch_size or 5]), ("Jbest", range(1, J_max + 1))):
+        best = None
+        for J in Js:
+            if n_sel + J * brot > verify.QUBIT_CAP:
+                continue
+            r = resource_costs(shape, brot, angles_costs_synth(A, brot, J, constant))
+            score = lambda_eff * r["toffoli"] * r["qubits"]
+            if best is None or score < best["score"]:
+                best = {"J": J, "score": score, "T": r["toffoli"], "Q": r["qubits"]}
+        out[label] = best
+    return out
+
+
 def resource_costs(shape: tuple[int, int, int], brot: int, angles: dict,
                    num_orbitals: int = NUM_ORBITALS) -> dict:
     """``verify.resource_costs`` with ANGLES costs supplied instead of simulated."""

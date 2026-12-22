@@ -122,6 +122,8 @@ def stage(
     jobs = {"job_id": job_id, "created": datetime.now(timezone.utc).isoformat(),
             "label": label, "notes": notes, "include_baseline": include_baseline,
             "candidates": entries}
+    (data / "candidates").mkdir(parents=True, exist_ok=True)
+    (data / "candidates" / "README.txt").write_text(f"dfthcopt job {job_id}\n")  # keeps the folder when empty
     (data / "jobs.json").write_text(json.dumps(jobs, indent=1))
     (data / "dataset-metadata.json").write_text(json.dumps({
         "title": DATASET_SLUG, "id": f"{user}/{DATASET_SLUG}",
@@ -199,6 +201,7 @@ def fetch(job_id: str, *, log: bool = True, log_path: Path | None = None) -> dic
     if log:
         jobs = json.loads((root / "dataset" / "jobs.json").read_text())
         sources = {c["name"]: Path(c["source"]) for c in jobs["candidates"]}
+        salts = {c["name"]: c.get("salt") for c in jobs["candidates"]}
         sources["__baseline__"] = SAMPLE_SUBMISSION_DIR  # same bytes as the competition mount
         for item in results["results"]:
             name, out = item["name"], item["verifier"]
@@ -206,7 +209,7 @@ def fetch(job_id: str, *, log: bool = True, log_path: Path | None = None) -> dic
             result["seconds"] = item["seconds"]
             entry = runlog.record(result, kind="official", label=f"{jobs.get('label') or job_id}:{name}",
                                   factorization=sources[name] / "submission.npz", notes=jobs.get("notes", ""),
-                                  extra={"salt_used": bool(jobs["candidates"][0].get("salt")),
+                                  extra={"salt_used": bool(salts.get(name)),
                                          "kaggle_job": job_id, "platform": results.get("platform")},
                                   log_path=log_path or runlog.RUN_LOG)
             item["log_id"] = entry["id"]

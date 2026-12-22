@@ -125,3 +125,15 @@ def test_fetch_rejects_other_job(isolated_jobs, monkeypatch):
     monkeypatch.setenv("DFTHCOPT_KAGGLE_CLI", str(cli))
     with pytest.raises(kr.KaggleRunnerError, match="belongs to job nope"):
         kr.fetch(root.name, log=False)
+
+
+def test_fetch_baseline_only_job(isolated_jobs, monkeypatch):
+    root = kr.stage([], user="someone", include_baseline=True)
+    results_file = _run_kernel(isolated_jobs, root)
+    cli = isolated_jobs / "kaggle_stub3.py"
+    cli.write_text("#!" + sys.executable + "\nimport sys, shutil\na = sys.argv[1:]\n"
+                   f"shutil.copy({str(results_file)!r}, a[a.index('-p') + 1])\n")
+    cli.chmod(cli.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("DFTHCOPT_KAGGLE_CLI", str(cli))
+    res = kr.fetch(root.name, log_path=isolated_jobs / "log.jsonl")
+    assert [r["name"] for r in res["results"]] == ["__baseline__"] and "log_id" in res["results"][0]

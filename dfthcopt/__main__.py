@@ -6,6 +6,7 @@
   costs  --shape R B C ...   data-independent T, Q, T*Q for shapes and precisions
   verify RUN_DIR             official kickmix verifier (native or Docker); logged
   kaggle stage|push|status|fetch   official verifier on Kaggle CPU (private kernel)
+  frontier probe NPZ|show    Stage A: repair, single cuts, frontier store (runs/frontier/)
   log                        leaderboard of runs/log.jsonl
 """
 
@@ -162,6 +163,19 @@ def _one(args) -> str:
     return args.items[0]
 
 
+def cmd_frontier(args) -> None:
+    from dfthcopt import frontier
+
+    if args.action == "probe":
+        if not args.npz:
+            sys.exit("probe needs an NPZ")
+        frontier.probe(args.npz, cuts=args.cuts, repair_cycles=args.cycles, seconds=args.seconds,
+                       label=args.label)
+    else:
+        for entry in frontier.read()[-args.top:]:
+            print(frontier.fmt(entry))
+
+
 def cmd_log(args) -> None:
     print(runlog.leaderboard(runlog.read(), top=args.top, kind=args.kind))
 
@@ -223,6 +237,16 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--notes", default="")
     p.add_argument("--no-log", action="store_true")
     p.set_defaults(func=cmd_kaggle)
+
+    p = sub.add_parser("frontier", help="Stage A frontier: probe a table, or show the store")
+    p.add_argument("action", choices=["probe", "show"])
+    p.add_argument("npz", nargs="?", type=Path)
+    p.add_argument("--cuts", default="BRCb", help="which single cuts to try (B, R, C, b)")
+    p.add_argument("--cycles", type=int, default=4, help="repair cycles (w refit + word descent)")
+    p.add_argument("--seconds", type=float, default=900.0, help="time cap per repair")
+    p.add_argument("--label", default="")
+    p.add_argument("--top", type=int, default=40)
+    p.set_defaults(func=cmd_frontier)
 
     p = sub.add_parser("log", help="leaderboard")
     p.add_argument("--top", type=int, default=20)
